@@ -1,4 +1,4 @@
-const { requireSession } = require("./_auth");
+const { requireSession } = require("../lib/auth");
 function parseTime(value) {
   const p = value.replace(",", ".").split(":").map(Number);
   if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
