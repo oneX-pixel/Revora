@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const { secret, sign, COOKIE } = require("./_auth");
+const { secret, sign, COOKIE } = require("../lib/auth");
 module.exports = function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." });
   try {
