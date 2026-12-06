@@ -58,21 +58,24 @@ const SUPABASE_KEY='sb_publishable_ZjvgzfQPZglp5siKxANTiw_gFGptAYQ';
 const GOOGLE_CLIENT_ID='197819599050-ci0ofaumq1i4mk45slpnprtvhvnjj8ng.apps.googleusercontent.com';
 const {createClient}=supabase;
 const db=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const state={user:null,session:null,page:'dashboard',data:{leads:[],projects:[],tasks:[],workspace_notes:[]},chat:[],driveToken:null,driveFileId:null,search:'',busy:false};
+const $=id=>document.getElementById(id);
 $('googleBtn').onclick=async()=>{
   const button=$('googleBtn');
   const notice=$('authNotice');
+  const original=button.textContent;
   button.disabled=true;
   button.textContent='Connecting to Google…';
-  const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin}});
-  if(error){
+  try {
+    const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin}});
+    if(error) throw error;
+  } catch(error) {
     console.error('VEYRA Google sign-in:',error);
-    notice.textContent='Google sign-in error: '+error.message;
+    notice.textContent='Google sign-in error: '+(error.message||'Unknown error');
     button.disabled=false;
-    button.textContent='✦  Continue with Google';
+    button.textContent=original;
   }
 };
-const state={user:null,session:null,page:'dashboard',data:{leads:[],projects:[],tasks:[],workspace_notes:[]},chat:[],driveToken:null,driveFileId:null,search:'',busy:false};
-const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=s=>s?new Date(s+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'No due date';
 function toast(msg){$('toastRoot').innerHTML='<div class="toast">'+esc(msg)+'</div>';setTimeout(()=>$('toastRoot').innerHTML='',3200)}
