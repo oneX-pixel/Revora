@@ -30,7 +30,7 @@ Required project setup:
 2. Set the allowed Site URL and redirect URLs to the deployed Vercel URL (and local preview URL if used).
 3. Configure Google OAuth credentials in Supabase Auth.
 4. In Google Cloud, enable Google Drive API and allow the `https://www.googleapis.com/auth/drive.appdata` scope for the OAuth consent configuration.
-5. Configure the Supabase Google provider to request the `drive.appdata` scope. The user must grant that additional permission when linking Google.
+5. Set your Google OAuth **Web application client ID** in the `GOOGLE_CLIENT_ID` constant near the top of `index.html`. Add your deployed Vercel domain under Authorized JavaScript origins in Google Cloud. The client ID is public; never add the client secret to the HTML. The app requests only the `drive.appdata` scope at runtime.
 6. Add `OPENAI_API_KEY` as a Supabase Edge Function secret for the deployed `lyra-chat` function. Do not put it in this repository.
 
 ## Important notes
