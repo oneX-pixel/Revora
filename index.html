@@ -20,7 +20,7 @@
   <h1>Make room for<br><span style="color:var(--purple)">your next move.</span></h1>
   <p>Your calm, intelligent workspace for customers, projects, tasks and ideas. Sign in to continue.</p>
   <div class="authform">
-   <button class="btn primary" id="googleBtn">✦ &nbsp; Continue with Google</button>
+   <button type="button" class="btn primary" id="googleBtn" onclick="googleSignIn()">✦ &nbsp; Continue with Google</button>
    <div class="authdivider">OR CONTINUE WITH EMAIL</div>
    <input class="field" id="email" type="email" placeholder="Email address" autocomplete="email">
    <input class="field" id="password" type="password" placeholder="Password" autocomplete="current-password">
@@ -92,7 +92,28 @@ async function connectDrive(){if(!GOOGLE_CLIENT_ID){toast('Google OAuth Client I
 async function driveRequest(url,options={}){if(!state.driveToken)throw new Error('Google Drive access is missing. Choose Connect Google Drive and approve the app-data permission.');const res=await fetch(url,{...options,headers:{Authorization:'Bearer '+state.driveToken,...(options.headers||{})}});if(!res.ok){const t=await res.text();throw new Error('Google Drive: '+(t||res.statusText))}return res.status===204?null:res.json()}
 async function backupDrive(){try{if(!state.driveToken)throw new Error('Connect Google Drive first.');const backup={app:'VEYRA',version:1,created_at:new Date().toISOString(),owner_id:state.user.id,data:state.data};const meta=await driveRequest('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name,modifiedTime)&pageSize=100');let found=(meta.files||[]).find(f=>f.name==='veyra-workspace-backup.json');const boundary='veyra_'+Date.now();const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:'veyra-workspace-backup.json',mimeType:'application/json',...(found?{}:{parents:['appDataFolder']})})+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(backup)+'\r\n--'+boundary+'--';await driveRequest('https://www.googleapis.com/upload/drive/v3/files'+(found?'/'+found.id:'')+'?uploadType=multipart&fields=id,name',{method:found?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});toast('Workspace backup saved to your private Google Drive app data.')}catch(e){toast(e.message)}}
 async function restoreDrive(){try{if(!state.driveToken)throw new Error('Connect Google Drive first.');const meta=await driveRequest('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id,name,modifiedTime)&pageSize=100');const found=(meta.files||[]).filter(f=>f.name==='veyra-workspace-backup.json').sort((a,b)=>b.modifiedTime.localeCompare(a.modifiedTime))[0];if(!found)throw new Error('No VEYRA backup was found in this Google account.');const backup=await driveRequest('https://www.googleapis.com/drive/v3/files/'+found.id+'?alt=media');if(backup.owner_id!==state.user.id)throw new Error('This backup belongs to a different VEYRA account.');for(const table of ['leads','projects','tasks','workspace_notes']){const rows=backup.data?.[table]||[];if(rows.length){const {error}=await db.from(table).upsert(rows,{onConflict:'id'});if(error)throw error}}await refresh();toast('Workspace restored from Google Drive.')}catch(e){toast(e.message)}}
-$('googleBtn').onclick=async()=>{const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)showAuth(error.message)};
+window.googleSignIn = async function googleSignIn(){
+  const button = $('googleBtn');
+  const originalText = button?.textContent || 'Continue with Google';
+  if (button) { button.disabled = true; button.textContent = 'Connecting to Google…'; }
+  try {
+    if (!window.supabase || !db?.auth) throw new Error('VEYRA could not initialize its Supabase connection. Refresh the page and try again.');
+    const { data, error } = await db.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+        skipBrowserRedirect: true
+      }
+    });
+    if (error) throw error;
+    if (!data?.url) throw new Error('Supabase did not return a Google authorization URL. Check that Google is enabled in Supabase Authentication → Providers.');
+    window.location.assign(data.url);
+  } catch (error) {
+    console.error('VEYRA Google sign-in failed:', error);
+    showAuth('Google sign-in could not start: ' + (error?.message || 'Unknown error'));
+    if (button) { button.disabled = false; button.textContent = originalText; }
+  }
+};
 $('emailBtn').onclick=async()=>{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)showAuth(error.message);else{state.user=data.user;state.session=data.session;showApp();await refresh()}};
 $('signupBtn').onclick=async()=>{const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value,options:{emailRedirectTo:location.origin}});if(error)showAuth(error.message);else showAuth(data.session?'Account created. You can now sign in.':'Check your email to confirm your account, then return here to sign in.')};
 $('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');document.querySelectorAll('.navbtn[data-page]').forEach(b=>b.onclick=()=>nav(b.dataset.page));
