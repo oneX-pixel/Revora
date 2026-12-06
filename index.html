@@ -27,39 +27,6 @@
    <button class="btn" id="emailBtn">Sign in</button>
    <button class="btn ghost" id="signupBtn">Create an account</button>
   </div>
-  <script>
-  // Independent Google sign-in handler: runs before the main application script.
-  (function () {
-    const button = document.getElementById('googleBtn');
-    if (!button) return;
-    button.addEventListener('click', async function () {
-      const notice = document.getElementById('authNotice');
-      const original = button.textContent;
-      button.disabled = true;
-      button.textContent = 'Connecting to Google…';
-      try {
-        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-          throw new Error('Supabase library did not load. Please refresh and try again.');
-        }
-        const client = window.supabase.createClient(
-          'https://bvyzkthzhdyxmebvvagp.supabase.co',
-          'sb_publishable_ZjvgzfQPZglp5siKxANTiw_gFGptAYQ',
-          { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
-        );
-        const { error } = await client.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: window.location.origin }
-        });
-        if (error) throw error;
-      } catch (error) {
-        console.error('VEYRA Google sign-in:', error);
-        if (notice) notice.textContent = 'Google sign-in error: ' + (error.message || 'Unknown error');
-        button.disabled = false;
-        button.textContent = original;
-      }
-    });
-  })();
-  </script>
   <div class="authnotice" id="authNotice">Google sign-in uses your connected Supabase Google provider. Drive backup asks for app-specific access only.</div>
  </div>
 </div>
@@ -91,6 +58,19 @@ const SUPABASE_KEY='sb_publishable_ZjvgzfQPZglp5siKxANTiw_gFGptAYQ';
 const GOOGLE_CLIENT_ID='197819599050-ci0ofaumq1i4mk45slpnprtvhvnjj8ng.apps.googleusercontent.com';
 const {createClient}=supabase;
 const db=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+$('googleBtn').onclick=async()=>{
+  const button=$('googleBtn');
+  const notice=$('authNotice');
+  button.disabled=true;
+  button.textContent='Connecting to Google…';
+  const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin}});
+  if(error){
+    console.error('VEYRA Google sign-in:',error);
+    notice.textContent='Google sign-in error: '+error.message;
+    button.disabled=false;
+    button.textContent='✦  Continue with Google';
+  }
+};
 const state={user:null,session:null,page:'dashboard',data:{leads:[],projects:[],tasks:[],workspace_notes:[]},chat:[],driveToken:null,driveFileId:null,search:'',busy:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
