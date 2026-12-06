@@ -55,7 +55,7 @@
 <script>
 const SUPABASE_URL='https://bvyzkthzhdyxmebvvagp.supabase.co';
 const SUPABASE_KEY='sb_publishable_ZjvgzfQPZglp5siKxANTiw_gFGptAYQ';
-const GOOGLE_CLIENT_ID='ADD_YOUR_GOOGLE_WEB_CLIENT_ID_HERE';
+const GOOGLE_CLIENT_ID='197819599050-ci0ofaumq1i4mk45slpnprtvhvnjj8ng.apps.googleusercontent.com';
 const {createClient}=supabase;
 const db=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const state={user:null,session:null,page:'dashboard',data:{leads:[],projects:[],tasks:[],workspace_notes:[]},chat:[],driveToken:null,driveFileId:null,search:'',busy:false};
